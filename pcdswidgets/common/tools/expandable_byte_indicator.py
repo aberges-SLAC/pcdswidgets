@@ -73,6 +73,8 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
     _extra_values: list[bool] = ()
     _extra_connected: list[bool] = ()
     _swapped_in_extras = False
+    # Set on the detail popup only: bits with a blank label are left out of it.
+    _hide_unlabeled_bits = False
 
     def __init__(
         self,
@@ -240,24 +242,49 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
 
     @contextmanager
     def _extras_swapped_in(self):
-        """Temporarily append the extras to the base class's indicator/label lists.
+        """Temporarily swap the displayed bits into the base class's lists.
 
-        Lets the inherited layout/visibility/shape code treat the extras as
-        regular bits without duplicating it. Outside this block the base lists
-        only hold the main word's bits, so ``labels``/``numBits`` stay clean.
+        The extras are appended after the main bits, and with
+        ``_hide_unlabeled_bits`` set, bits with a blank label are dropped.
+        This lets the inherited layout/visibility/shape code handle both
+        without duplicating it. Outside this block the base lists only hold
+        the main word's bits, so ``labels``/``numBits`` stay clean.
         """
-        if self._swapped_in_extras or not self._extra_indicators:
+        if self._swapped_in_extras or not (self._extra_indicators or self._hide_unlabeled_bits):
             yield
             return
         main_indicators, main_labels = self._indicators, self._labels
-        self._indicators = [*main_indicators, *self._extra_indicators]
-        self._labels = [*main_labels, *self._extra_labels]
+        indicators = [*main_indicators, *self._extra_indicators]
+        labels = [*main_labels, *self._extra_labels]
+
+        dropped: list[QWidget] = []
+        if self._hide_unlabeled_bits:
+            kept_indicators, kept_labels = [], []
+            for i, indicator in enumerate(indicators):
+                label = labels[i] if i < len(labels) else None
+                if label is not None and not label.text().strip():
+                    dropped += [indicator, label]
+                    continue
+                # Re-show in case it was dropped by an earlier rebuild.
+                indicator.setVisible(True)
+                kept_indicators.append(indicator)
+                if label is not None:
+                    kept_labels.append(label)
+            indicators, labels = kept_indicators, kept_labels
+
+        self._indicators, self._labels = indicators, labels
         self._swapped_in_extras = True
         try:
             yield
         finally:
             self._indicators, self._labels = main_indicators, main_labels
             self._swapped_in_extras = False
+            if self._hide_unlabeled_bits:
+                # Out of the layout but still children, so hide them explicitly.
+                for widget in dropped:
+                    widget.setVisible(False)
+                # Colors were applied against the filtered list; reapply by bit.
+                self.update_indicators()
 
     def rebuild_layout(self) -> None:
         with self._extras_swapped_in():
@@ -307,6 +334,7 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
             layout = QVBoxLayout(self._detail_window)
             self._detail_indicator = ExpandableByteIndicator(self._detail_window)
             self._detail_indicator.setDetailEnabled(False)
+            self._detail_indicator._hide_unlabeled_bits = True
             layout.addWidget(self._detail_indicator)
 
         self._sync_detail_indicator()
