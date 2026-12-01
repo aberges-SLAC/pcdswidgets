@@ -1,7 +1,5 @@
 """Module for ExpertScreenLauncher"""
 
-# Originally generated from jinja template ui_main_widget.j2
-# This file can be safely edited to change the runtime behavior of the widget.
 import logging
 import threading
 
@@ -11,7 +9,6 @@ from qtpy.QtCore import Signal
 
 from pcdswidgets.builder.designer_options import DesignerOptions
 from pcdswidgets.builder.designer_widget import DesignerWidget
-from pcdswidgets.builder.icon_options import IconOptions
 
 try:
     from qtpy.QtCore import pyqtProperty
@@ -22,6 +19,22 @@ logger = logging.getLogger(__name__)
 
 
 class ExpertScreenLauncher(PyDMShellCommand, DesignerWidget):
+    """
+    An extension of ``PyDMShellCommand`` which handles the various LCLS-specific expert screen launchers
+    that can be accessed via PV.
+
+    There are 3 common PVs for said expert screens:
+    - ``:LAUNCH_EDM``
+    - ``:LAUNCH_GUI``
+    - ``:LAUNCH_GUI.VAL$``
+
+    The first two cases are ``waveform`` records and the final case is an ``lsi`` record.
+    This widget opens a thread for each of the 3 possible PVs and updates the script ``str`` accordingly,
+    overwriting ``commands`` with a single script.
+
+    All other ``PyDMShellCommand`` properties and methods are available.
+    """
+
     _macro_to_widget = {}
     _widget_to_macro = {}
     _widget_to_pre_template = {}
@@ -32,10 +45,10 @@ class ExpertScreenLauncher(PyDMShellCommand, DesignerWidget):
     designer_options = DesignerOptions(
         is_container=False,
         group="ECS Common Tools",
-        icon=IconOptions.NONE,
+        icon="expert_screen_launcher_icon.png",
     )
 
-    editable_str_properties = {"prefix": "", "expert_screen_script": ""}
+    editable_str_properties = {"prefix": ""}
 
     def __init__(self, *args, **kwargs):
         self._macro_values = {}
@@ -62,8 +75,6 @@ class ExpertScreenLauncher(PyDMShellCommand, DesignerWidget):
         if value:
             self._expert_screen_script = value
             self.setCommands([value])
-
-    expert_screen_script = pyqtProperty(str, get_expert_screen_script, set_expert_screen_script)
 
     # ---------------------Expert Screen PV methods------------------------------------- #
     def find_launch_gui_pv(self):
