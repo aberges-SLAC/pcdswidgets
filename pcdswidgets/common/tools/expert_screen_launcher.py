@@ -81,9 +81,9 @@ class ExpertScreenLauncher(PyDMShellCommand, DesignerWidget):
         """
         Try to connect to a LAUNCH_GUI record for the supplied PV.
         There are 3 standard ways these records are written:
-            * :LAUNCH_GUI -- e.g. iocAdmin
-            * :LAUNCH_EDM -- e.g. iocAdmin
-            * :LAUNCH_GUI.VAL$ -- e.g. lsi record
+        - :LAUNCH_GUI -- e.g. iocAdmin
+        - :LAUNCH_EDM -- e.g. iocAdmin
+        - :LAUNCH_GUI.VAL$ -- e.g. lsi record
 
         Try to get_pv all 3 and whoever connects and wins gets to set the script.
         Abandon the rest.
