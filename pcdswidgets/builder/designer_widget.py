@@ -318,6 +318,7 @@ class MacroValueEditor(QDialog):
 
     def save_changes(self):
         for macro_name, widget in self.edit_widgets.items():
+            # automatically generated macro properties are caps in text and lower in property name;
             # editable_str_properties are real Qt property names, used as-is.
             prop_name = macro_name.lower() if macro_name in self.widget._macro_values else macro_name
             update_property_for_widget(self.widget, prop_name, widget.text())

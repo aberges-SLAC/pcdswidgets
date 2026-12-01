@@ -22,10 +22,6 @@ from pcdswidgets.builder.icon_options import IconOptions
 from pcdswidgets.common.tools.pv_channel import PVChannel
 
 
-def _with_protocol(address: str) -> str:
-    return address if "://" in address else f"ca://{address}"
-
-
 def _disconnect_all(pvs: list[PVChannel], destroying: bool = False) -> None:
     for pv in pvs:
         pv.disconnect(destroying=destroying)
@@ -37,7 +33,7 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
 
     The PV can be set either with the inherited ``channel`` property
     (macros like ``ca://${motor}:STATE_RBV`` work as usual), or with
-    ``prefix`` + ``suffix``, which build ``ca://<prefix><suffix>``.
+    ``prefix`` + ``suffix``, which build ``<prefix><suffix>``.
     ``prefix`` is normally given a macro in Designer, e.g. ``${motor}``.
 
     Extra single-bit PVs can be appended after the main word's bits with
@@ -61,7 +57,7 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
     designer_options = DesignerOptions(
         group="ECS Common Widgets",
         is_container=False,
-        icon=IconOptions.NONE,
+        icon=IconOptions.ellipsis_v,
     )
 
     editable_str_properties = {"prefix": "", "suffix": "", "detailTitle": ""}
@@ -108,7 +104,7 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
     def _update_channel_from_parts(self) -> None:
         if not self._prefix or not self._suffix:
             return
-        self.channel = _with_protocol(f"{self._prefix}{self._suffix}")
+        self.channel = f"{self._prefix}{self._suffix}"
 
     def readPrefix(self) -> str:
         return self._prefix
@@ -223,7 +219,7 @@ class ExpandableByteIndicator(PyDMByteIndicator, DesignerWidget):
                     value_slot=partial(self._extra_value_changed, index),
                     connection_slot=partial(self._extra_connection_changed, index),
                 )
-                pv.set_address(_with_protocol(address))
+                pv.set_address(address)
                 self._extra_pvs.append(pv)
 
         self.setShowLabels(self._show_labels)
